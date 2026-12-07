@@ -211,12 +211,32 @@ button:hover{
 
 .anime-item,
 .card{
+    position:relative;
     background:linear-gradient(145deg,#1c1728,#14111d);
     border:1px solid var(--border);
     border-radius:15px;
     cursor:pointer;
     transition:transform .25s,border-color .25s,box-shadow .25s;
     overflow:hidden;
+}
+
+.favorite-button{
+    position:absolute;
+    top:15px;
+    right:15px;
+    z-index:1;
+    padding:7px 10px;
+    background:rgba(21,17,32,.92);
+    color:#ff75a8;
+    border:1px solid var(--border);
+    border-radius:999px;
+    font-size:19px;
+    line-height:1;
+}
+
+.favorite-button:hover{
+    transform:scale(1.08);
+    background:var(--surface2);
 }
 
 .anime-item{
@@ -265,6 +285,11 @@ button:hover{
 .section-loading{
     color:var(--muted);
     padding:15px;
+}
+
+.favorites-status{
+    color:var(--muted);
+    margin:-5px 5px 10px;
 }
 
 /* RÉSULTATS */
@@ -555,12 +580,11 @@ button:hover{
     <select id="languageSelect" class="language-select">
         <option value="fr">🇫🇷 Français</option>
         <option value="en">🇬🇧 English</option>
-        <option value="de">🇩🇪 Deutsch</option>
     </select>
 </div>
 
 <h1>Anime Explorer</h1>
-<p class="subtitle">Explore tes animes préférés et découvre leurs univers.</p>
+<p class="subtitle" id="subtitle">Explore tes animes préférés et découvre leurs univers.</p>
 
 <form class="search" id="searchForm">
     <input type="text" id="searchInput" placeholder="Rechercher un anime...">
@@ -568,6 +592,14 @@ button:hover{
 </form>
 
 <p id="message"></p>
+
+<section id="favoritesSection" class="anime-section favorites-section" hidden>
+    <div class="section-header">
+        <h2 id="favoritesHeading"></h2>
+    </div>
+    <p id="favoritesStatus" class="favorites-status" role="status" aria-live="polite"></p>
+    <div id="favoritesRow" class="anime-row"></div>
+</section>
 
 <div id="homeSections" class="home-sections"></div>
 <div id="animes"></div>
@@ -600,13 +632,14 @@ const API = "https://kitsu.io/api/edge/anime";
 const translations = {
     fr:{
         search:"Rechercher",placeholder:"Rechercher un anime...",
+        subtitle:"Explore tes animes préférés et découvre leurs univers.",
         loading:"Chargement...",calculating:"Calcul du total...",
         found:"animes trouvés",noAnime:"Aucun anime trouvé.",
         error:"Impossible de charger les animes.",
         totalEpisodes:"Épisodes au total",totalSeasons:"Saisons TV",
         totalMovies:"Films officiels",score:"Note",date:"Date de sortie",
         genres:"Genres",noScore:"Non noté",unknown:"Inconnu",
-        noGenres:"Non renseigné",synopsis:"Aucun résumé disponible.",
+        noGenres:"Non renseigné",synopsis:"Résumé non disponible en français.",
         seasonChoice:"Choisir une saison ou un film",
         noSeasons:"Aucune saison ou aucun film officiel référencé.",
         tv:"Saison TV",movie:"Film",
@@ -615,13 +648,35 @@ const translations = {
         longest:"⏳ Les animes les plus longs",
         topRated:"🏆 Les mieux notés de tous les temps",
         current:"📈 Les plus populaires actuellement",
-        related:"contenus liés",
         loadingProfile:"Chargement du profil...",
         loadingSeasons:"Recherche des saisons et des films...",
-        seasonError:"Impossible de récupérer les saisons."
+        seasonError:"Impossible de récupérer les saisons.",
+        favoriteAdd:"Ajouter aux favoris",
+        favoriteRemove:"Retirer des favoris",
+        myFavorites:"❤️ Mes favoris",
+        favoritesEmpty:"Aucun favori pour le moment. Ajoutez-en avec le cœur sur une carte.",
+        favoritesLimit:"Vous pouvez enregistrer jusqu’à 10 favoris.",
+        favoriteAdded:"Ajouté aux favoris.",
+        favoriteRemoved:"Retiré des favoris.",
+        favoritesLoadError:"Impossible de charger les favoris enregistrés.",
+        favoritesSaveError:"Impossible d’enregistrer ce favori.",
+        genreNames:{
+            Adventure:"Aventure",Comedy:"Comédie",Drama:"Drame",Ecchi:"Ecchi",
+            Fantasy:"Fantastique",Harem:"Harem",Hentai:"Hentai",Horror:"Horreur",
+            Josei:"Josei",Kids:"Enfants",Magic:"Magie",
+            "Martial Arts":"Arts martiaux",Mecha:"Mecha",Military:"Militaire",
+            Music:"Musique",Mystery:"Mystère",Parody:"Parodie",Police:"Police",
+            Psychological:"Psychologique",Romance:"Romance",Samurai:"Samouraï",
+            School:"École","Sci-Fi":"Science-fiction",Seinen:"Seinen",
+            Shoujo:"Shōjo",Shounen:"Shōnen","Slice of Life":"Tranche de vie",
+            Space:"Espace",Sports:"Sports","Super Power":"Super-pouvoirs",
+            Supernatural:"Surnaturel",Thriller:"Thriller",Vampire:"Vampire",
+            Yaoi:"Yaoi",Yuri:"Yuri"
+        }
     },
     en:{
         search:"Search",placeholder:"Search for an anime...",
+        subtitle:"Explore your favorite anime and discover their worlds.",
         loading:"Loading...",calculating:"Calculating total...",
         found:"anime found",noAnime:"No anime found.",
         error:"Unable to load anime.",
@@ -637,38 +692,27 @@ const translations = {
         longest:"⏳ Longest anime",
         topRated:"🏆 Highest rated of all time",
         current:"📈 Currently popular",
-        related:"related entries",
         loadingProfile:"Loading profile...",
         loadingSeasons:"Searching for seasons and movies...",
-        seasonError:"Unable to retrieve seasons."
-    },
-    de:{
-        search:"Suchen",placeholder:"Anime suchen...",
-        loading:"Laden...",calculating:"Gesamtsumme wird berechnet...",
-        found:"Animes gefunden",noAnime:"Keine Animes gefunden.",
-        error:"Animes konnten nicht geladen werden.",
-        totalEpisodes:"Episoden insgesamt",totalSeasons:"TV-Staffeln",
-        totalMovies:"Offizielle Filme",score:"Bewertung",
-        date:"Erscheinungsdatum",genres:"Genres",
-        noScore:"Nicht bewertet",unknown:"Unbekannt",
-        noGenres:"Nicht verfügbar",synopsis:"Keine Zusammenfassung verfügbar.",
-        seasonChoice:"Staffel oder Film auswählen",
-        noSeasons:"Keine offiziellen Staffeln oder Filme gefunden.",
-        tv:"TV-Staffel",movie:"Film",
-        followed:"🔥 Am meisten verfolgt",
-        favorites:"❤️ Am häufigsten favorisiert",
-        longest:"⏳ Die längsten Animes",
-        topRated:"🏆 Am besten bewertet aller Zeiten",
-        current:"📈 Aktuell beliebt",
-        related:"verwandte Einträge",
-        loadingProfile:"Profil wird geladen...",
-        loadingSeasons:"Staffeln und Filme werden gesucht...",
-        seasonError:"Staffeln konnten nicht geladen werden."
+        seasonError:"Unable to retrieve seasons.",
+        favoriteAdd:"Add to favorites",
+        favoriteRemove:"Remove from favorites",
+        myFavorites:"❤️ My favorites",
+        favoritesEmpty:"No favorites yet. Add one with the heart on an anime card.",
+        favoritesLimit:"You can save up to 10 favorites.",
+        favoriteAdded:"Added to favorites.",
+        favoriteRemoved:"Removed from favorites.",
+        favoritesLoadError:"Unable to load saved favorites.",
+        favoritesSaveError:"Unable to save this favorite."
     }
 };
 
-let currentLanguage = "fr";
-let lastSearch = "";
+const pageParameters = new URLSearchParams(window.location.search);
+const requestedLanguage = pageParameters.get("lang");
+let currentLanguage = Object.prototype.hasOwnProperty.call(translations,requestedLanguage)
+    ? requestedLanguage
+    : "fr";
+let lastSearch = pageParameters.get("q") || "";
 let currentRequest = 0;
 let profileRequest = 0;
 
@@ -676,9 +720,59 @@ const categoryCache = new Map();
 const animeResponseCache = new Map();
 const franchiseStatsCache = new Map();
 const franchiseStatsPending = new Map();
+const MAX_FAVORITES = 10;
+
+let favoritesLoadFailed = false;
+
+function loadFavorites(){
+    try{
+        const stored = localStorage.getItem("animeExplorerFavorites");
+        if(!stored) return [];
+
+        const parsed = JSON.parse(stored);
+        if(!Array.isArray(parsed)) throw new Error("Favoris enregistrés invalides.");
+
+        return parsed
+            .filter(anime=>anime && anime.id && anime.attributes)
+            .slice(0,MAX_FAVORITES);
+    }catch(error){
+        favoritesLoadFailed = true;
+        console.error("Erreur de chargement des favoris :",error);
+        return [];
+    }
+}
+
+let favorites = loadFavorites();
 
 function getText(){
     return translations[currentLanguage];
+}
+
+function getGenres(anime){
+    if(!anime.genres) return getText().noGenres;
+
+    return anime.genres.split(", ").map(genre=>
+        getText().genreNames?.[genre] || genre
+    ).join(", ");
+}
+
+function getSynopsis(anime){
+    const attributes = anime.attributes || {};
+    const synopsis = attributes.synopsis;
+
+    if(currentLanguage==="fr"){
+        if(synopsis && typeof synopsis==="object" && synopsis.fr) return synopsis.fr;
+        if(attributes.synopsisFr || attributes.synopsis_fr){
+            return attributes.synopsisFr || attributes.synopsis_fr;
+        }
+        return getText().synopsis;
+    }
+
+    if(synopsis && typeof synopsis==="object"){
+        return synopsis.en || attributes.synopsisEn || attributes.synopsis_en || getText().synopsis;
+    }
+
+    return synopsis || getText().synopsis;
 }
 
 function getTitle(anime){
@@ -695,15 +789,121 @@ function getDate(anime){
     const date = anime.attributes?.startDate;
     if(!date) return getText().unknown;
 
-    const locales = {fr:"fr-FR",en:"en-GB",de:"de-DE"};
+    const locales = {fr:"fr-FR",en:"en-GB"};
 
     return new Date(date).toLocaleDateString(locales[currentLanguage]);
 }
 
 function formatNumber(number){
-    const locales = {fr:"fr-FR",en:"en-GB",de:"de-DE"};
+    const locales = {fr:"fr-FR",en:"en-GB"};
 
     return Number(number).toLocaleString(locales[currentLanguage]);
+}
+
+function favoriteRecord(anime){
+    const attributes = anime.attributes || {};
+
+    return {
+        id:String(anime.id),
+        attributes:{
+            titles:attributes.titles || {},
+            canonicalTitle:attributes.canonicalTitle || "",
+            posterImage:attributes.posterImage || {}
+        }
+    };
+}
+
+function isFavorite(animeId){
+    return favorites.some(anime=>String(anime.id)===String(animeId));
+}
+
+function updateFavoriteButton(button,animeId){
+    const favorite = isFavorite(animeId);
+    const label = favorite ? getText().favoriteRemove : getText().favoriteAdd;
+
+    button.dataset.animeId = String(animeId);
+    button.textContent = favorite ? "♥" : "♡";
+    button.setAttribute("aria-label",label);
+    button.setAttribute("title",label);
+    button.setAttribute("aria-pressed",String(favorite));
+}
+
+function createFavoriteButton(anime){
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "favorite-button";
+
+    button.addEventListener("click",event=>{
+        event.stopPropagation();
+        toggleFavorite(anime);
+    });
+
+    updateFavoriteButton(button,anime.id);
+    return button;
+}
+
+function saveFavorites(nextFavorites){
+    try{
+        localStorage.setItem("animeExplorerFavorites",JSON.stringify(nextFavorites));
+    }catch(error){
+        console.error("Erreur d’enregistrement des favoris :",error);
+        document.getElementById("favoritesStatus").textContent = getText().favoritesSaveError;
+        return false;
+    }
+
+    favorites = nextFavorites;
+    favoritesLoadFailed = false;
+    return true;
+}
+
+function renderFavoritesSection(showEmpty=false){
+    const section = document.getElementById("favoritesSection");
+    const row = document.getElementById("favoritesRow");
+    const status = document.getElementById("favoritesStatus");
+
+    section.hidden = favorites.length===0 && !showEmpty;
+    if(section.hidden) return;
+
+    document.getElementById("favoritesHeading").textContent =
+        getText().myFavorites+" ("+favorites.length+"/"+MAX_FAVORITES+")";
+    row.innerHTML = "";
+    status.textContent = favoritesLoadFailed ? getText().favoritesLoadError : "";
+
+    if(favorites.length===0){
+        row.textContent = getText().favoritesEmpty;
+        return;
+    }
+
+    favorites.forEach(anime=>row.appendChild(createAnimeCard(anime)));
+}
+
+function toggleFavorite(anime){
+    const id = String(anime.id);
+    const existingIndex = favorites.findIndex(item=>String(item.id)===id);
+    let nextFavorites;
+
+    if(existingIndex>=0){
+        nextFavorites = favorites.filter(item=>String(item.id)!==id);
+    }else{
+        if(favorites.length>=MAX_FAVORITES){
+            document.getElementById("favoritesStatus").textContent = getText().favoritesLimit;
+            return;
+        }
+
+        nextFavorites = [...favorites,favoriteRecord(anime)];
+    }
+
+    if(!saveFavorites(nextFavorites)) return;
+
+    const showEmpty = document.getElementById("homeSections").style.display!=="none";
+    renderFavoritesSection(showEmpty);
+
+    document.getElementById("favoritesStatus").textContent =
+        existingIndex>=0 ? getText().favoriteRemoved : getText().favoriteAdded;
+
+    document.querySelectorAll(".favorite-button").forEach(button=>
+        updateFavoriteButton(button,button.dataset.animeId)
+    );
 }
 
 const categories = [
@@ -1051,7 +1251,7 @@ function createAnimeCard(anime,className="anime-item"){
     const movies = document.createElement("p");
     movies.className = "total-movies";
 
-    card.append(img,title,episodes,seasons,movies);
+    card.append(img,title,episodes,seasons,movies,createFavoriteButton(anime));
     observeAnimeCard(card,anime,episodes);
 
     card.addEventListener("click",()=>openProfile(anime));
@@ -1096,6 +1296,7 @@ async function loadHomeSections(force=false){
     results.style.display = "none";
     message.textContent = "";
     home.innerHTML = "";
+    renderFavoritesSection(true);
 
     for(let i=0;i<categories.length;i++){
         if(requestId!==currentRequest) return;
@@ -1148,12 +1349,6 @@ async function loadHomeSections(force=false){
 
             groups.forEach(group=>{
                 const card = createAnimeCard(group.main);
-
-                const count = document.createElement("p");
-                count.textContent = group.items.length+" "+getText().related;
-                count.style.color = "var(--primary-light)";
-
-                card.appendChild(count);
                 row.appendChild(card);
             });
         }catch(error){
@@ -1181,6 +1376,7 @@ async function getAnimes(search=""){
     home.style.display = "none";
     container.style.display = "grid";
     container.innerHTML = "";
+    renderFavoritesSection(false);
     message.textContent = getText().loading;
 
     try{
@@ -1232,7 +1428,7 @@ async function getAnimes(search=""){
             const date = document.createElement("p");
             date.textContent = getText().date+" : "+getDate(anime);
 
-            card.append(img,title,episodes,seasons,movies,date);
+            card.append(img,title,episodes,seasons,movies,date,createFavoriteButton(anime));
             observeAnimeCard(card,anime,episodes);
 
             card.addEventListener("click",()=>openProfile(anime));
@@ -1309,10 +1505,10 @@ function renderSeasonProfile(anime,franchise){
     date.textContent = getText().date+" : "+getDate(anime);
 
     const genre = document.createElement("p");
-    genre.textContent = getText().genres+" : "+(anime.genres || getText().noGenres);
+    genre.textContent = getText().genres+" : "+getGenres(anime);
 
     const description = document.createElement("p");
-    description.textContent = a.synopsis || getText().synopsis;
+    description.textContent = getSynopsis(anime);
 
     info.append(title,stats,score,date,genre,description);
     header.append(img,info);
@@ -1454,27 +1650,41 @@ document.getElementById("searchForm").addEventListener("submit",event=>{
 
 /* LANGUE */
 
-document.getElementById("languageSelect").addEventListener("change",async()=>{
-    currentLanguage = document.getElementById("languageSelect").value;
-    document.documentElement.lang = currentLanguage;
+document.documentElement.lang = currentLanguage;
+document.getElementById("languageSelect").value = currentLanguage;
+document.getElementById("subtitle").textContent = getText().subtitle;
+document.getElementById("searchButton").textContent = getText().search;
+document.getElementById("searchInput").placeholder = getText().placeholder;
+document.getElementById("seasonHeading").textContent = getText().seasonChoice;
+document.querySelector("#seasonSelect option").textContent = getText().loading;
 
-    document.getElementById("searchButton").textContent = getText().search;
-    document.getElementById("searchInput").placeholder = getText().placeholder;
+if(lastSearch){
+    document.getElementById("searchInput").value = lastSearch;
+}
 
-    if(document.getElementById("animeModal").style.display==="block"){
-        closeProfile();
-    }
+document.getElementById("languageSelect").addEventListener("change",()=>{
+    const url = new URL(window.location.href);
+    const selectedLanguage = document.getElementById("languageSelect").value;
+    const search = document.getElementById("searchInput").value.trim();
 
-    if(lastSearch===""){
-        await loadHomeSections();
+    url.searchParams.set("lang",selectedLanguage);
+
+    if(search){
+        url.searchParams.set("q",search);
     }else{
-        await getAnimes(lastSearch);
+        url.searchParams.delete("q");
     }
+
+    window.location.assign(url.toString());
 });
 
 /* DÉMARRAGE */
 
-loadHomeSections();
+if(lastSearch){
+    getAnimes(lastSearch);
+}else{
+    loadHomeSections();
+}
 </script>
 </body>
 </html>

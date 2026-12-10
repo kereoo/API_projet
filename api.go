@@ -11,9 +11,8 @@ import (
 )
 
 const (
-	kitsuAnimeAPI      = "https://kitsu.io/api/edge/anime"
-	localAnimeAPIPath  = "/api/anime"
-	localGenresAPIPath = "/api/genres"
+	kitsuAnimeAPI     = "https://kitsu.io/api/edge/anime"
+	localAnimeAPIPath = "/api/anime"
 )
 
 func NewAPIHandler(favorites *FavoritesStore) (http.Handler, error) {
@@ -27,19 +26,13 @@ func NewAPIHandler(favorites *FavoritesStore) (http.Handler, error) {
 	animeHandler := newKitsuAnimeProxy(kitsuURL, client)
 	mux.Handle(localAnimeAPIPath, animeHandler)
 	mux.Handle(localAnimeAPIPath+"/", animeHandler)
-	genresURL := *kitsuURL
-	genresURL.Path = strings.TrimSuffix(genresURL.Path, "/anime") + "/genres"
-	mux.Handle(localGenresAPIPath, newKitsuGenresProxy(&genresURL, client))
+	registerCatalogFilterRoutes(mux, kitsuURL, client)
 	mux.Handle("/api/favorites", NewFavoritesHandler(favorites))
 	return mux, nil
 }
 
 func newKitsuAnimeProxy(kitsuURL *url.URL, client *http.Client) http.Handler {
 	return newKitsuProxy(kitsuURL, localAnimeAPIPath, isKitsuAnimePath, client)
-}
-
-func newKitsuGenresProxy(kitsuURL *url.URL, client *http.Client) http.Handler {
-	return newKitsuProxy(kitsuURL, localGenresAPIPath, isKitsuGenresPath, client)
 }
 
 func newKitsuProxy(kitsuURL *url.URL, localPath string, isAllowedPath func(string) bool, client *http.Client) http.Handler {
@@ -84,10 +77,6 @@ func newKitsuProxy(kitsuURL *url.URL, localPath string, isAllowedPath func(strin
 			log.Printf("Kitsu API response copy failed: %v", err)
 		}
 	})
-}
-
-func isKitsuGenresPath(path string) bool {
-	return path == localGenresAPIPath
 }
 
 func isKitsuAnimePath(path string) bool {

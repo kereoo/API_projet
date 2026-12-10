@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Anime Explorer</title>
 
-<link rel="stylesheet" href="Css/style.css">
+<link rel="stylesheet" href="/Css/style.css">
 </head>
 
 <body>
@@ -14,10 +14,13 @@
 <div class="top-bar">
     <div class="logo">Anime <span>Explorer</span></div>
 
-    <select id="languageSelect" class="language-select">
-        <option value="fr">🇫🇷 Français</option>
-        <option value="en">🇬🇧 English</option>
-    </select>
+    <div class="top-bar-actions">
+        <button type="button" id="catalogButton" class="catalog-button">Catalogue</button>
+        <select id="languageSelect" class="language-select" aria-label="Langue">
+            <option value="fr">🇫🇷 Français</option>
+            <option value="en">🇬🇧 English</option>
+        </select>
+    </div>
 </div>
 
 <h1>Anime Explorer</h1>
@@ -29,6 +32,46 @@
 </form>
 
 <p id="message"></p>
+
+<section id="catalogSection" class="catalog-section" hidden>
+    <h2 class="catalog-heading" id="catalogHeading">Catalogue</h2>
+    <form class="catalog-filter" id="catalogForm">
+        <label class="sr-only" id="catalogSearchLabel" for="catalogFilter">Rechercher un anime par titre</label>
+        <input type="search" id="catalogFilter" placeholder="Rechercher par titre...">
+        <button type="submit" id="catalogSearchButton">Rechercher</button>
+        <button type="button" id="catalogFilterButton" aria-expanded="false" aria-controls="catalogFilterPanel">Filtrer</button>
+    </form>
+    <div id="catalogFilterPanel" class="catalog-filter-panel" hidden>
+        <div class="catalog-filter-fields">
+            <label for="catalogTypeFilter">
+                <span id="catalogTypeLabel">Type</span>
+                <select id="catalogTypeFilter">
+                    <option value="">Tous les types</option>
+                    <option value="anime">Anime</option>
+                    <option value="movie">Film</option>
+                </select>
+            </label>
+            <label for="catalogGenreFilter">
+                <span id="catalogGenreLabel">Genre</span>
+                <select id="catalogGenreFilter">
+                    <option value="">Tous les genres</option>
+                </select>
+            </label>
+            <label for="catalogSeasonFilter">
+                <span id="catalogSeasonLabel">Nombre de saisons</span>
+                <input type="number" id="catalogSeasonFilter" min="0" step="1" placeholder="Toutes les saisons">
+            </label>
+        </div>
+        <p id="catalogFilterMessage" class="catalog-filter-message" role="status" aria-live="polite" hidden></p>
+        <div class="catalog-filter-actions">
+            <button type="button" id="catalogApplyFilters">Appliquer les filtres</button>
+            <button type="button" id="catalogResetFilters" class="catalog-reset-button">Réinitialiser</button>
+        </div>
+    </div>
+    <p id="catalogStatus" class="catalog-status" role="status" aria-live="polite"></p>
+    <div id="catalogGrid" class="catalog-grid"></div>
+    <button type="button" id="catalogMore" class="catalog-more" hidden>Charger plus</button>
+</section>
 
 <section id="favoritesSection" class="anime-section favorites-section" hidden>
     <div class="section-header">
@@ -61,6 +104,6 @@
     </div>
 </div>
 
-<script src="js/app.js"></script>
+<script src="/js/app.js"></script>
 </body>
 </html>

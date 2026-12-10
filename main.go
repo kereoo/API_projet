@@ -29,7 +29,7 @@ func main() {
 }
 
 func serveIndex(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/" && r.URL.Path != "/index.html" {
+	if r.URL.Path != "/" && r.URL.Path != "/index.html" && r.URL.Path != "/catalogue" {
 		http.NotFound(w, r)
 		return
 	}

@@ -11,8 +11,9 @@ import (
 )
 
 const (
-	kitsuAnimeAPI     = "https://kitsu.io/api/edge/anime"
-	localAnimeAPIPath = "/api/anime"
+	kitsuAnimeAPI      = "https://kitsu.io/api/edge/anime"
+	localAnimeAPIPath  = "/api/anime"
+	localGenresAPIPath = "/api/genres"
 )
 
 func NewAPIHandler(favorites *FavoritesStore) (http.Handler, error) {
@@ -22,14 +23,26 @@ func NewAPIHandler(favorites *FavoritesStore) (http.Handler, error) {
 	}
 
 	mux := http.NewServeMux()
-	animeHandler := newKitsuAnimeProxy(kitsuURL, &http.Client{Timeout: 20 * time.Second})
+	client := &http.Client{Timeout: 20 * time.Second}
+	animeHandler := newKitsuAnimeProxy(kitsuURL, client)
 	mux.Handle(localAnimeAPIPath, animeHandler)
 	mux.Handle(localAnimeAPIPath+"/", animeHandler)
+	genresURL := *kitsuURL
+	genresURL.Path = strings.TrimSuffix(genresURL.Path, "/anime") + "/genres"
+	mux.Handle(localGenresAPIPath, newKitsuGenresProxy(&genresURL, client))
 	mux.Handle("/api/favorites", NewFavoritesHandler(favorites))
 	return mux, nil
 }
 
 func newKitsuAnimeProxy(kitsuURL *url.URL, client *http.Client) http.Handler {
+	return newKitsuProxy(kitsuURL, localAnimeAPIPath, isKitsuAnimePath, client)
+}
+
+func newKitsuGenresProxy(kitsuURL *url.URL, client *http.Client) http.Handler {
+	return newKitsuProxy(kitsuURL, localGenresAPIPath, isKitsuGenresPath, client)
+}
+
+func newKitsuProxy(kitsuURL *url.URL, localPath string, isAllowedPath func(string) bool, client *http.Client) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			w.Header().Set("Allow", http.MethodGet)
@@ -37,13 +50,13 @@ func newKitsuAnimeProxy(kitsuURL *url.URL, client *http.Client) http.Handler {
 			return
 		}
 
-		if !isKitsuAnimePath(r.URL.Path) {
+		if !isAllowedPath(r.URL.Path) {
 			http.NotFound(w, r)
 			return
 		}
 
 		targetURL := *kitsuURL
-		targetURL.Path += strings.TrimPrefix(r.URL.Path, localAnimeAPIPath)
+		targetURL.Path += strings.TrimPrefix(r.URL.Path, localPath)
 		targetURL.RawQuery = r.URL.RawQuery
 
 		request, err := http.NewRequestWithContext(r.Context(), http.MethodGet, targetURL.String(), nil)
@@ -71,6 +84,10 @@ func newKitsuAnimeProxy(kitsuURL *url.URL, client *http.Client) http.Handler {
 			log.Printf("Kitsu API response copy failed: %v", err)
 		}
 	})
+}
+
+func isKitsuGenresPath(path string) bool {
+	return path == localGenresAPIPath
 }
 
 func isKitsuAnimePath(path string) bool {
